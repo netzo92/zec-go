@@ -45,15 +45,21 @@ func run() error {
 	dataDir := flag.String("data-dir", defaults.DataDir, "directory for node state")
 	listen := flag.String("listen", defaults.ListenAddr, "address for inbound peer connections")
 	logLevel := flag.String("log-level", defaults.LogLevel, "log level: debug, info, warn, or error")
+	dnsSeedDiscovery := flag.Bool("dns-seeds", defaults.DNSSeedDiscovery, "discover bootstrap peers from DNS seeds")
+	maxSeedPeers := flag.Int("max-seed-peers", defaults.MaxSeedPeers, "maximum DNS-discovered peers to keep")
+	maxOutboundPeers := flag.Int("max-outbound-peers", defaults.MaxOutboundPeers, "maximum outbound peers to attempt at startup")
 	flag.Var(&peers, "connect", "peer address to connect to at startup; may be repeated")
 	flag.Parse()
 
 	cfg := config.Config{
-		Network:    *network,
-		DataDir:    *dataDir,
-		ListenAddr: *listen,
-		LogLevel:   *logLevel,
-		Connect:    peers,
+		Network:          *network,
+		DataDir:          *dataDir,
+		ListenAddr:       *listen,
+		LogLevel:         *logLevel,
+		Connect:          peers,
+		DNSSeedDiscovery: *dnsSeedDiscovery,
+		MaxSeedPeers:     *maxSeedPeers,
+		MaxOutboundPeers: *maxOutboundPeers,
 	}
 	if err := cfg.ApplyDefaults(); err != nil {
 		return err

@@ -41,3 +41,12 @@ func TestValidateRejectsBadPeer(t *testing.T) {
 		t.Fatal("Validate() should reject peer without port")
 	}
 }
+
+func TestValidateRejectsNegativePeerLimits(t *testing.T) {
+	cfg := Default()
+	cfg.MaxOutboundPeers = -1
+
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("Validate() should reject negative outbound peer limit")
+	}
+}

@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/metehanozten/zec-go/internal/wire"
 )
 
 const (
@@ -16,26 +18,33 @@ const (
 )
 
 type Config struct {
-	Network    string
-	DataDir    string
-	ListenAddr string
-	LogLevel   string
-	Connect    []string
+	Network          string
+	DataDir          string
+	ListenAddr       string
+	LogLevel         string
+	Connect          []string
+	DNSSeedDiscovery bool
+	MaxSeedPeers     int
+	MaxOutboundPeers int
 }
 
 type NetworkParams struct {
-	Name       string
-	DefaultPort string
-	Magic      [4]byte
-	DNSSeeds    []string
+	Name               string
+	DefaultPort        string
+	Magic              [4]byte
+	MinimumPeerVersion int32
+	DNSSeeds           []string
 }
 
 func Default() Config {
 	return Config{
-		Network:    Mainnet,
-		DataDir:    defaultDataDir(Mainnet),
-		ListenAddr: net.JoinHostPort("0.0.0.0", MustParams(Mainnet).DefaultPort),
-		LogLevel:   "info",
+		Network:          Mainnet,
+		DataDir:          defaultDataDir(Mainnet),
+		ListenAddr:       net.JoinHostPort("0.0.0.0", MustParams(Mainnet).DefaultPort),
+		LogLevel:         "info",
+		DNSSeedDiscovery: true,
+		MaxSeedPeers:     64,
+		MaxOutboundPeers: 8,
 	}
 }
 
@@ -55,6 +64,12 @@ func (c *Config) ApplyDefaults() error {
 	}
 	if c.LogLevel == "" {
 		c.LogLevel = "info"
+	}
+	if c.MaxSeedPeers == 0 {
+		c.MaxSeedPeers = 64
+	}
+	if c.MaxOutboundPeers == 0 {
+		c.MaxOutboundPeers = 8
 	}
 	return nil
 }
@@ -79,6 +94,12 @@ func (c Config) Validate() error {
 			return fmt.Errorf("connect peer %q must be host:port: %w", peer, err)
 		}
 	}
+	if c.MaxSeedPeers < 0 {
+		return errors.New("max seed peers cannot be negative")
+	}
+	if c.MaxOutboundPeers < 0 {
+		return errors.New("max outbound peers cannot be negative")
+	}
 	return nil
 }
 
@@ -86,9 +107,10 @@ func Params(network string) (NetworkParams, error) {
 	switch strings.ToLower(network) {
 	case Mainnet:
 		return NetworkParams{
-			Name:       Mainnet,
-			DefaultPort: "8233",
-			Magic:      [4]byte{0x24, 0xe9, 0x27, 0x64},
+			Name:               Mainnet,
+			DefaultPort:        "8233",
+			Magic:              [4]byte{0x24, 0xe9, 0x27, 0x64},
+			MinimumPeerVersion: wire.MinPeerProtocolVersion,
 			DNSSeeds: []string{
 				"dnsseed.z.cash",
 				"dnsseed.str4d.xyz",
@@ -98,9 +120,10 @@ func Params(network string) (NetworkParams, error) {
 		}, nil
 	case Testnet:
 		return NetworkParams{
-			Name:       Testnet,
-			DefaultPort: "18233",
-			Magic:      [4]byte{0xfa, 0x1a, 0xf9, 0xbf},
+			Name:               Testnet,
+			DefaultPort:        "18233",
+			Magic:              [4]byte{0xfa, 0x1a, 0xf9, 0xbf},
+			MinimumPeerVersion: wire.MinTestnetProtocolVersion,
 			DNSSeeds: []string{
 				"dnsseed.testnet.z.cash",
 				"testnet.seeder.zfnd.org",
@@ -109,9 +132,10 @@ func Params(network string) (NetworkParams, error) {
 		}, nil
 	case Regtest:
 		return NetworkParams{
-			Name:        Regtest,
-			DefaultPort: "18344",
-			Magic:       [4]byte{0xaa, 0xe8, 0x3f, 0x5f},
+			Name:               Regtest,
+			DefaultPort:        "18344",
+			Magic:              [4]byte{0xaa, 0xe8, 0x3f, 0x5f},
+			MinimumPeerVersion: wire.MinPeerProtocolVersion,
 		}, nil
 	default:
 		return NetworkParams{}, fmt.Errorf("unknown network %q", network)

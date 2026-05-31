@@ -12,6 +12,7 @@ type Source string
 const (
 	SourceManual Source = "manual"
 	SourceDNS    Source = "dns"
+	SourceAddr   Source = "addr"
 )
 
 type Peer struct {

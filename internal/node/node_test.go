@@ -14,6 +14,7 @@ func TestStartSeedsManualPeers(t *testing.T) {
 	cfg := config.Default()
 	cfg.DataDir = filepath.Join(t.TempDir(), "node")
 	cfg.Connect = []string{"127.0.0.1:8233", "127.0.0.2:8233"}
+	cfg.DNSSeedDiscovery = false
 
 	n := New(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := n.Start(context.Background()); err != nil {
